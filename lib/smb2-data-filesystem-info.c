@@ -209,7 +209,10 @@ smb2_decode_file_fs_attribute_info(struct smb2_context *smb2,
         const char *name;
         uint32_t name_len;
 
-        if (vec->len < 20) {
+        /* libsmb2-SwiftSMB (MODS.md M8): the fixed part is 12 bytes. Requiring
+         * 20 refused file system names shorter than 4 characters, such as FAT
+         * or ZFS, which fails the whole connection. */
+        if (vec->len < 12) {
                 return -1;
         }
 

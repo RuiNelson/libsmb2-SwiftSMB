@@ -206,6 +206,18 @@ Then check every entry below against the merged code, rebuild SwiftSMB, and run 
 - **Upstream:** none.
 - **Drop when:** upstream supports GCM with hardware AES without linking OpenSSL, or with M4.
 
+### M8. Short file system names in FileFsAttributeInformation
+
+- **What:** `smb2_decode_file_fs_attribute_info()` accepts replies from 12 bytes on, the size of the fixed part,
+  instead of 20.
+- **Why:** 20 bytes leave room for a name of at least 4 characters, so the reply of a server whose file system is
+  called `FAT`, `UDF` or `ZFS` did not decode. A reply that does not decode fails the connection, not just the query,
+  so asking such a server for its file system attributes disconnected the client. The name is still checked against
+  the length of the reply before it is read.
+- **Files:** `lib/smb2-data-filesystem-info.c`.
+- **Upstream:** not reported yet.
+- **Drop when:** upstream accepts replies from 12 bytes on.
+
 ## SwiftPM packaging in SwiftSMB
 
 These are not changes to libsmb2's code, and they stay in SwiftSMB unless the fork becomes a Swift package itself.
