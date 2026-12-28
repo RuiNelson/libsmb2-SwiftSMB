@@ -206,6 +206,18 @@ Then check every entry below against the merged code, rebuild SwiftSMB, and run 
 - **Upstream:** none.
 - **Drop when:** upstream supports GCM with hardware AES without linking OpenSSL, or with M4.
 
+### M8. No SIGPIPE when the peer has closed the connection
+
+- **What:** a write to a closed connection fails with `EPIPE`, which `smb2_write_to_socket()` already reports, instead
+  of raising `SIGPIPE`. `disable_sigpipe()` sets `SO_NOSIGPIPE` on the socket where that exists (Apple platforms, some
+  BSDs), and `write_vectors()` sends with `sendmsg()` and `MSG_NOSIGNAL` on Linux and Android. Elsewhere it is still
+  `writev()`.
+- **Why:** the default action of `SIGPIPE` ends the process, so a server that closed the connection at the wrong moment
+  took the application with it.
+- **Files:** `lib/socket.c`.
+- **Upstream:** not reported yet.
+- **Drop when:** upstream does the same.
+
 ## SwiftPM packaging in SwiftSMB
 
 These are not changes to libsmb2's code, and they stay in SwiftSMB unless the fork becomes a Swift package itself.

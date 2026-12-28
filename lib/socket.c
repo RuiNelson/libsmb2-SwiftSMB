@@ -274,6 +274,37 @@ smb2_peer_closed(int err)
         return 0;
 }
 
+/*
+ * libsmb2-SwiftSMB (MODS.md M8): a write to a connection that the peer has
+ * closed fails with EPIPE, and must not raise SIGPIPE, which ends a process
+ * that does not handle it. Where the socket has an option for that,
+ * disable_sigpipe() sets it; Linux and Android only take a flag per call.
+ */
+static void
+disable_sigpipe(t_socket fd _U_)
+{
+#ifdef SO_NOSIGPIPE
+        int on = 1;
+
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, (const void *)&on, sizeof(on));
+#endif
+}
+
+static ssize_t
+write_vectors(t_socket fd, struct iovec *iov, int niov)
+{
+#if defined(__linux__) && defined(MSG_NOSIGNAL)
+        struct msghdr msg;
+
+        memset(&msg, 0, sizeof(msg));
+        msg.msg_iov = iov;
+        msg.msg_iovlen = niov;
+        return sendmsg(fd, &msg, MSG_NOSIGNAL);
+#else
+        return writev(fd, iov, niov);
+#endif
+}
+
 int
 smb2_write_to_socket(struct smb2_context *smb2)
 {
@@ -359,7 +390,7 @@ smb2_write_to_socket(struct smb2_context *smb2)
                         count = smb2_rdma_writev(smb2, tmpiov, niov);
                 } else
 #endif
-                count = writev(smb2->fd, tmpiov, niov);
+                count = write_vectors(smb2->fd, tmpiov, niov);
 
                 if (count == -1) {
                         if (errno == EAGAIN || errno == EWOULDBLOCK) {
@@ -1741,6 +1772,7 @@ connect_async_ai(struct smb2_context *smb2, const struct addrinfo *ai, int *fd_o
 #endif
 
         set_nonblocking(fd);
+        disable_sigpipe(fd);
 #ifdef HAVE_LIBQUIC
         if (!smb2->quic)
 #endif
@@ -2100,6 +2132,7 @@ int smb2_accept_connection_async(const int fd, const int to_msec, smb2_accepted_
 #endif
                 if (clientfd >= 0) {
                         set_nonblocking(clientfd);
+                        disable_sigpipe(clientfd);
                         set_tcp_sockopt(clientfd, TCP_NODELAY, 1);
 #if 0 == CONFIGURE_OPTION_TCP_LINGER
                         setsockopt(clientfd, SOL_SOCKET, SO_REUSEADDR, (const void*)&yes, sizeof yes);
