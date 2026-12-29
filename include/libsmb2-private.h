@@ -194,6 +194,8 @@ struct smb2_context {
         int use_cached_creds;
 
         enum smb2_negotiate_version version;
+        /* libsmb2-SwiftSMB (MODS.md M9): minimum dialect to offer in NEGOTIATE, or 0 for none. */
+        uint16_t min_version;
 
         /* The dialects we actually offered in our NEGOTIATE request. The
          * dialect the server picks has to be one of these, so we need to

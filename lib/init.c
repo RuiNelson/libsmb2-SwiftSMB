@@ -1046,6 +1046,40 @@ void smb2_set_version(struct smb2_context *smb2,
                       enum smb2_negotiate_version version)
 {
         smb2->version = version;
+        /* libsmb2-SwiftSMB (MODS.md M9) */
+        smb2->min_version = 0;
+}
+
+/* libsmb2-SwiftSMB (MODS.md M9) */
+void swiftsmb_set_min_version(struct smb2_context *smb2,
+                              enum smb2_negotiate_version version)
+{
+        switch (version) {
+        case SMB2_VERSION_0202:
+                smb2->version = SMB2_VERSION_ANY;
+                smb2->min_version = SMB2_VERSION_0202;
+                break;
+        case SMB2_VERSION_0210:
+                smb2->version = SMB2_VERSION_ANY;
+                smb2->min_version = SMB2_VERSION_0210;
+                break;
+        case SMB2_VERSION_0300:
+                smb2->version = SMB2_VERSION_ANY3;
+                smb2->min_version = SMB2_VERSION_0300;
+                break;
+        case SMB2_VERSION_0302:
+                smb2->version = SMB2_VERSION_ANY3;
+                smb2->min_version = SMB2_VERSION_0302;
+                break;
+        case SMB2_VERSION_0311:
+                smb2->version = SMB2_VERSION_0311;
+                smb2->min_version = SMB2_VERSION_0311;
+                break;
+        default:
+                smb2->version = version;
+                smb2->min_version = 0;
+                break;
+        }
 }
 
 void smb2_get_libsmb2Version(struct smb2_libversion *smb2_ver)

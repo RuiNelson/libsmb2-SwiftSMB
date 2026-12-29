@@ -218,6 +218,21 @@ Then check every entry below against the merged code, rebuild SwiftSMB, and run 
 - **Upstream:** not reported yet.
 - **Drop when:** upstream does the same.
 
+### M9. Minimum SMB dialect negotiation
+
+- **What:** `swiftsmb_set_min_version()` configures a context to offer a minimum dialect and all newer supported
+  dialects in its `SMB2 NEGOTIATE` request. `smb2_context.min_version` stores the floor (cleared by
+  `smb2_set_version()`), and `connect_cb()` filters `req.dialects` to entries `>= min_version` before encoding the
+  request and recording `offered_dialects`.
+- **Why:** upstream's `enum smb2_negotiate_version` only expresses `ANY`, `ANY2`, `ANY3`, and exact versions, so
+  requiring at least SMB 2.1 (`0x0210`) or SMB 3.0.2 (`0x0302`) could not be enforced during `NEGOTIATE`: a client
+  would have to complete `SESSION_SETUP` (sending credentials) and `TREE_CONNECT` on a downgraded dialect before
+  checking the negotiated revision and disconnecting. Filtering `req.dialects` enforces the floor on the wire and lets
+  `offered_dialects` reject any downgrade before authentication.
+- **Files:** `include/smb2/libsmb2.h`, `include/libsmb2-private.h`, `lib/init.c`, `lib/libsmb2.c`, `lib/libsmb2.syms`.
+- **Upstream:** none yet.
+- **Drop when:** upstream supports minimum-dialect negotiation directly.
+
 ## SwiftPM packaging in SwiftSMB
 
 These are not changes to libsmb2's code, and they stay in SwiftSMB unless the fork becomes a Swift package itself.

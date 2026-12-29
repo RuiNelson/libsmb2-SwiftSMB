@@ -196,3 +196,4 @@ smb2_which_events
 smb2_win_to_timeval
 smb2_write
 smb2_write_async
+swiftsmb_set_min_version

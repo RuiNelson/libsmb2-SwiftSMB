@@ -1421,6 +1421,18 @@ connect_cb(struct smb2_context *smb2, int status,
                 break;
         }
 
+        /* libsmb2-SwiftSMB (MODS.md M9): drop dialects below the configured minimum. */
+        if (smb2->min_version) {
+                uint16_t kept = 0;
+                uint16_t i;
+                for (i = 0; i < req.dialect_count; i++) {
+                        if (req.dialects[i] >= smb2->min_version) {
+                                req.dialects[kept++] = req.dialects[i];
+                        }
+                }
+                req.dialect_count = kept;
+        }
+
         memcpy(req.client_guid, smb2_get_client_guid(smb2), SMB2_GUID_SIZE);
 
         smb3_init_preauth_hash(smb2);

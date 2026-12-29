@@ -358,6 +358,10 @@ enum smb2_negotiate_version {
 void smb2_set_version(struct smb2_context *smb2,
                       enum smb2_negotiate_version version);
 
+/* libsmb2-SwiftSMB (MODS.md M9): negotiate `version` or any newer supported dialect. */
+void swiftsmb_set_min_version(struct smb2_context *smb2,
+                              enum smb2_negotiate_version version);
+
 /*
  * Sets which version libsmb2 uses.
 */
